@@ -29,9 +29,12 @@ jobs:
       - name: Chart - helm lint
         run: helm lint helm/shoplist
 
-  build-backend:
-    needs: test                 # only after test passed
+  build:
+    needs: test                                 # only after test passed
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, stats, frontend]     # three copies of this job, in parallel
     steps:
       - name: Get the code
         uses: actions/checkout@v6
@@ -49,7 +52,13 @@ jobs:
             docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build
-        run: docker build -t "ghcr.io/$OWNER/shoplist-backend:$TAG" app/backend
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" \
+            "app/${{ matrix.service }}"
 
       - name: Push
-        run: docker push "ghcr.io/$OWNER/shoplist-backend:$TAG"
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
