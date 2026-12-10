@@ -15,5 +15,8 @@ spec:
   destination:                 # which shelf: cluster, namespace
     server: https://kubernetes.default.svc
     namespace: shop
-  syncPolicy:
-    syncOptions: [CreateNamespace=true]
+    syncPolicy:
+      automated:          # sync by itself, no button
+        prune: true       # removed from Git? delete it
+        selfHeal: true    # changed by hand? put it back
+      syncOptions: [CreateNamespace=true]
