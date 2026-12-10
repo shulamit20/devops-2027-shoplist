@@ -2,7 +2,7 @@
 imagePullPolicy: Never
 
 backend:
-  replicas: 1
+  replicas: 2
   image:
     repository: shoplist-backend
     tag: local
