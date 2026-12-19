@@ -16,20 +16,24 @@ spec:
     spec:
       containers:
         - name: backend
-          image: shoplist-backend:local            # the image we built in step 1, including the tag
-          imagePullPolicy: Never    # do not download: the image is already on this computer
+          image: shoplist-backend:local               # the image we built in step 1, including the tag
+          imagePullPolicy: Never     # do not download: the image is already on this computer
           env:
-                     # name of the postgres Service. Not a secret, so written directly
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config      # the ConfigMap with the settings
+                  key: DB_HOST
             - name: DB_NAME
               valueFrom:
                 secretKeyRef:
-                  name: postgres-secret        # name of the Secret
+                  name:  postgres-secret        # name of the Secret
                   key: POSTGRES_DB         # which Secret key holds the database name?
             - name: DB_USER
               valueFrom:
                 secretKeyRef:
                   name: postgres-secret
-                  key: POSTGRES_USER        # which key holds the user?
+                  key: POSTGRES_USER         # which key holds the user?
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:

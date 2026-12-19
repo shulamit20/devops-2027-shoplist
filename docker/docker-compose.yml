@@ -1,4 +1,5 @@
 services:
+  # מסד הנתונים של רשימת הקניות; ה-backend מדבר איתו
   postgres:
     image: postgres:15-alpine
     environment:
@@ -7,42 +8,48 @@ services:
       POSTGRES_PASSWORD: shoppass
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ../sql/:/docker-entrypoint-initdb.d/
+      - ../sql/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shopuser -d shoplist"]
+      test: ["CMD", "pg_isready", "-U", "shopuser", "-d", "shoplist"]
       interval: 10s
       timeout: 5s
       retries: 5
-    
+
+
+  # שרת ה-API בפייתון; מדבר עם postgres ומקבל בקשות מ-frontend ומ-stats
   backend:
     build:
       context: ../app/backend
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       DB_HOST: postgres
       DB_NAME: shoplist
       DB_USER: shopuser
       DB_PASSWORD: shoppass
-    depends_on:
-      postgres:
-        condition: service_healthy
 
+
+  # שירות הסטטיסטיקות ב-Node; מבקש נתונים מה-backend
   stats:
     build:
       context: ../app/stats
-    environment:
-      BACKEND_URL: http://backend:5000
     depends_on:
       - backend
+    environment:
+      BACKEND_URL: http://backend:5000
 
 
-  frontend: 
+  # nginx שמגיש את האתר ומעביר בקשות API ל-backend ול-stats
+  frontend:
     build:
       context: ../app/frontend
-    ports:
-      - "8080:80"
+      dockerfile: Dockerfile.multistage
     depends_on:
       - backend
       - stats
+    ports:
+      - "8080:80"
 
 
 volumes:
